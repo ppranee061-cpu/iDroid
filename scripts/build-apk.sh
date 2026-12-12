@@ -25,6 +25,13 @@ if [ -z "$VERSION_CODE" ]; then
   [ -n "$VERSION_CODE" ] || { VERSION_CODE=1; echo "build-apk.sh: no git history: version code 1"; }
 fi
 rm -rf "$O" && mkdir -p "$O/classes" "$O/dex" "$O/gen"
+# Pure-Java regression checks for the custom cadence/presets and FPS sampling.
+mkdir -p "$O/test-classes"
+javac --release 8 -Xlint:-options -d "$O/test-classes" \
+  app/src/dev/idroid/panel/PhoneDisplay.java app/src/dev/idroid/panel/BootStats.java \
+  tests/android/PhoneDisplayTest.java tests/android/BootStatsTest.java
+java -cp "$O/test-classes" dev.idroid.panel.PhoneDisplayTest
+java -cp "$O/test-classes" dev.idroid.panel.BootStatsTest
 "$BT/aapt2" compile --dir app/res -o "$O/res.zip"
 "$BT/aapt2" link --debug-mode -o "$O/base.apk" -I "$JAR" --manifest app/AndroidManifest.xml --java "$O/gen" \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$O/res.zip"
