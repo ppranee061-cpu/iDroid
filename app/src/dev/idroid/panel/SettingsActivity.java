@@ -197,12 +197,14 @@ public final class SettingsActivity extends Activity {
         if (Device.current(this) == Device.PHONE) {
             android.content.SharedPreferences prefs = getSharedPreferences(PhoneDisplay.PREFS, MODE_PRIVATE);
             PhoneDisplay display = new PhoneDisplay(prefs.getInt(PhoneDisplay.WIDTH, 390),
-                    prefs.getInt(PhoneDisplay.SCALE, 3));
+                    prefs.getInt(PhoneDisplay.SCALE, PhoneDisplay.DEFAULT_SCALE));
             LinearLayout screen = group(getString(R.string.phone_display));
             row(screen, getString(R.string.phone_zoom), getString(R.string.phone_points, display.points),
                     v -> chooseDisplay(prefs, display, true));
             row(screen, getString(R.string.phone_quality), display.scale + "× · " + display.mode(),
                     v -> chooseDisplay(prefs, display, false));
+            int fps = PhoneDisplay.validatedFps(prefs.getInt(PhoneDisplay.FPS, PhoneDisplay.DEFAULT_FPS));
+            row(screen, getString(R.string.phone_fps), fpsLabel(fps), v -> chooseFps(prefs, fps));
             // The default is worth knowing only while these still are; a choice just made says what it takes.
             ui.footer(screen, hint != null ? hint : getString(R.string.display_next_boot));
         }
@@ -283,6 +285,25 @@ public final class SettingsActivity extends Activity {
                     }, "switch device").start();
                 })
                 .show();
+    }
+
+    private String fpsLabel(int fps) {
+        return fps == 0 ? getString(R.string.phone_fps_auto) : getString(R.string.phone_fps_value, fps);
+    }
+
+    private void chooseFps(android.content.SharedPreferences prefs, int current) {
+        int[] choices = PhoneDisplay.FPS_CHOICES;
+        String[] labels = new String[choices.length];
+        int checked = 0;
+        for (int i = 0; i < choices.length; i++) {
+            labels[i] = fpsLabel(choices[i]);
+            if (choices[i] == current) checked = i;
+        }
+        ui.choose(getString(R.string.phone_fps), labels, checked, which -> {
+            prefs.edit().putInt(PhoneDisplay.FPS, choices[which]).apply();
+            hint = getString(R.string.phone_next_boot);
+            render();
+        });
     }
 
     private void chooseDisplay(android.content.SharedPreferences prefs, PhoneDisplay current, boolean zoom) {

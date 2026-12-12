@@ -379,7 +379,10 @@ final class Gpu {
         // PanelView caps only its own window and layer requests at 60 Hz while saver
         // is on, and lets them back to the guest's rate when saver goes off. While
         // saver is on the guest may pace above the 60 Hz panel until saver turns off.
-        float allowed = allowedRate(c, false);
+        int cap = Device.current(c) == Device.PHONE
+                ? PhoneDisplay.validatedFps(c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE)
+                        .getInt(PhoneDisplay.FPS, PhoneDisplay.DEFAULT_FPS)) : 0;
+        float allowed = allowedRate(c, false, cap);
         if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
         return o;
     }
@@ -392,10 +395,15 @@ final class Gpu {
      * and unset there is no known cap.
      */
     static float allowedRate(Context c, boolean saver) {
+        return allowedRate(c, saver, 0);
+    }
+
+    private static float allowedRate(Context c, boolean saver, int cap) {
         float allowed = 0;
         Display d = c.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
         if (d == null) return 0;
         float peak = Settings.System.getFloat(c.getContentResolver(), "peak_refresh_rate", 0);
+        if (cap > 0) peak = peak <= 0 ? cap : Math.min(peak, cap);
         if (saver) peak = Math.min(peak == 0 ? 60 : peak, 60);
         float active = d.getMode().getRefreshRate();
         // No known cap (no setting): keep the fastest mode at this resolution, as

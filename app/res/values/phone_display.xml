@@ -5,5 +5,8 @@
     <string name="phone_zoom">Interface size</string>
     <string name="phone_quality">Rendering quality</string>
     <string name="phone_points">%1$d pt wide · fewer points enlarge the interface</string>
-    <string name="phone_next_boot">Saved. Force stop iDroid in Android app settings and reopen it to apply. Default is 390 pt at 3×.</string>
+    <string name="phone_next_boot">Saved. Force stop iDroid in Android app settings and reopen it to apply. Performance defaults are 390 pt at 2× and a 60 FPS target.</string>
+    <string name="phone_fps">Frame rate target</string>
+    <string name="phone_fps_auto">System peak (auto)</string>
+    <string name="phone_fps_value">Up to %1$d FPS</string>
 </resources>

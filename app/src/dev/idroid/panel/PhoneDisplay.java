@@ -5,6 +5,15 @@ package dev.idroid.panel;
 final class PhoneDisplay {
     static final String PREFS = "phone-display", WIDTH = "points", SCALE = "scale";
     static final int[] WIDTHS = {320, 346, 390, 460, 520};
+    // Conservative defaults for the experimental POCO performance profile.
+    static final String FPS = "fps";
+    static final int DEFAULT_FPS = 60, DEFAULT_SCALE = 2;
+    static final int[] FPS_CHOICES = {60, 90, 120, 0}; // 0 follows the system peak
+
+    static int validatedFps(int requested) {
+        for (int fps : FPS_CHOICES) if (fps == requested) return fps;
+        return DEFAULT_FPS;
+    }
     final int points, scale, width, height;
 
     PhoneDisplay(int requested, int quality) {
