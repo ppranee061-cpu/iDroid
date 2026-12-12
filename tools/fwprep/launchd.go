@@ -13,9 +13,9 @@ import (
 )
 
 // Bump whenever launchdDisabledLabels, launchdDisabledAppExtensions, or
-// launchdCoreKeepLabels changes so existing roots automatically re-prune from
+// launchdCoreKeepLabels or launchdEagerLabels changes so existing roots automatically re-prune from
 // launchd.plist.orig on the next `fwprep data`.
-const launchdPruneVersion = "p1-2-v11\n"
+const launchdPruneVersion = "p1-2-v12-poco\n"
 
 // Daemons disabled in /private/var/db/com.apple.xpc.launchd/disabled.plist and removed
 // from /System/Library/xpc/launchd.plist. Covers hardware drivers absent on Android,
@@ -499,7 +499,13 @@ func pruneLaunchdDocFor(doc map[string]any, watch bool) {
 				continue
 			}
 			label, _ := job["Label"].(string)
-			if launchdCoreKeepLabels[label] || launchdEagerLabels[label] || (watch && watchKeepLabels[label]) {
+			if launchdEagerLabels[label] {
+				// Explicitly restore eager startup even if a previously prepared cache was
+				// used as the original and lost RunAtLoad. Control widgets need chronod early.
+				job["RunAtLoad"] = true
+				continue
+			}
+			if launchdCoreKeepLabels[label] || (watch && watchKeepLabels[label]) {
 				continue
 			}
 			if disabled[label] {

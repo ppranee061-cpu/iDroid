@@ -117,7 +117,7 @@ func TestDNSJob(t *testing.T) {
 // `fwprep job` restores previously pruned jobs and extensions without a firmware install.
 // v7 predates eager chronod, and v10 still disabled photoanalysisd.
 func TestJobRepruneOldRoot(t *testing.T) {
-	for _, stamp := range []string{"p1-2-v3\n", "p1-2-v7\n", "p1-2-v10\n", ""} {
+	for _, stamp := range []string{"p1-2-v3\n", "p1-2-v7\n", "p1-2-v10\n", "p1-2-v11\n", ""} {
 		repruneOldRoot(t, stamp)
 	}
 }
@@ -163,7 +163,7 @@ func repruneOldRoot(t *testing.T, stamp string) {
 	if err := writePlist(cache+".orig", map[string]any{
 		"LaunchDaemons": map[string]any{
 			chronodKey: map[string]any{
-				"Label": "com.apple.chronod", "RunAtLoad": true,
+				"Label": "com.apple.chronod",
 				"MachServices": map[string]any{"com.apple.chronoservices": true}},
 			photoKey: map[string]any{
 				"Label": "com.apple.photoanalysisd", "MachServices": photoServices,
@@ -198,7 +198,7 @@ func repruneOldRoot(t *testing.T, stamp string) {
 	jobs := doc["LaunchDaemons"].(map[string]any)
 	job, ok := jobs[chronodKey].(map[string]any)
 	if !ok || job["RunAtLoad"] != true || job["MachServices"] == nil {
-		t.Errorf("chronod job = %#v, want its RunAtLoad kept and its Mach service", job)
+		t.Errorf("chronod job = %#v, want its RunAtLoad restored and its Mach service", job)
 	}
 	if !reflect.DeepEqual(jobs[photoKey], map[string]any{"Label": "com.apple.photoanalysisd", "MachServices": photoServices}) {
 		t.Errorf("photoanalysisd job = %#v, want its Mach services only on demand", jobs[photoKey])
