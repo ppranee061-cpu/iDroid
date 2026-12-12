@@ -14,6 +14,22 @@ final class PhoneDisplay {
         for (int fps : FPS_CHOICES) if (fps == requested) return fps;
         return DEFAULT_FPS;
     }
+    // Prefer a panel mode that presents each guest frame for a whole number of refreshes.
+    static boolean cadenceMatches(float panelHz, int guestHz) {
+        if (guestHz <= 0 || panelHz < guestHz - 1f) return false;
+        int multiple = Math.max(1, Math.round(panelHz / guestHz));
+        return Math.abs(panelHz - multiple * guestHz) <= 1f;
+    }
+
+    static boolean preferPanelRate(float candidate, float best, int hz) {
+        if (best <= 0) return true;
+        boolean enough = candidate >= hz - 1f, bestEnough = best >= hz - 1f;
+        if (enough != bestEnough) return enough;
+        boolean cadence = cadenceMatches(candidate, hz), bestCadence = cadenceMatches(best, hz);
+        if (cadence != bestCadence) return cadence;
+        return enough ? candidate < best : candidate > best;
+    }
+
     final int points, scale, width, height;
 
     PhoneDisplay(int requested, int quality) {

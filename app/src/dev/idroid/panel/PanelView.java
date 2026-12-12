@@ -843,10 +843,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             for (Display.Mode m : display.getSupportedModes()) {
                 if (m.getPhysicalWidth() != now.getPhysicalWidth() || m.getPhysicalHeight() != now.getPhysicalHeight())
                     continue;
-                boolean enough = m.getRefreshRate() > hz - 1, bestEnough = best != null && best.getRefreshRate() > hz - 1;
-                if (best == null || (enough && !bestEnough)
-                        || (enough == bestEnough && (enough ? m.getRefreshRate() < best.getRefreshRate()
-                                                            : m.getRefreshRate() > best.getRefreshRate())))
+                if (PhoneDisplay.preferPanelRate(m.getRefreshRate(), best == null ? 0 : best.getRefreshRate(), hz))
                     best = m;
             }
             if (best == null) return;

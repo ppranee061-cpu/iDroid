@@ -8,6 +8,12 @@ public final class PhoneDisplayTest {
             if (PhoneDisplay.validatedFps(fps) != fps) throw new AssertionError(fps);
         if (PhoneDisplay.validatedFps(-1) != PhoneDisplay.DEFAULT_FPS ||
                 PhoneDisplay.validatedFps(144) != PhoneDisplay.DEFAULT_FPS) throw new AssertionError();
+        if (!PhoneDisplay.cadenceMatches(59.94f, 30) || !PhoneDisplay.cadenceMatches(120, 60)
+                || PhoneDisplay.cadenceMatches(90, 60) || PhoneDisplay.cadenceMatches(40, 30))
+            throw new AssertionError("cadence");
+        if (!PhoneDisplay.preferPanelRate(120, 90, 60) || PhoneDisplay.preferPanelRate(90, 120, 60)
+                || !PhoneDisplay.preferPanelRate(60, 90, 30) || !PhoneDisplay.preferPanelRate(60, 30, 60)
+                || !PhoneDisplay.preferPanelRate(60, 120, 60)) throw new AssertionError("mode preference");
         if (!new PhoneDisplay(390, 3).mode().equals("1170x2532")) throw new AssertionError();
         if (!new PhoneDisplay(390, 2).mode().equals("780x1688")) throw new AssertionError();
         PhoneDisplay stock = new PhoneDisplay(390, 3);

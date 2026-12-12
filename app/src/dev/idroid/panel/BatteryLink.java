@@ -133,7 +133,9 @@ final class BatteryLink {
         b.putInt(charge);
         b.putInt(cycles);
         synchronized (lock) {
-            last = b.array();
+            byte[] reading = b.array();
+            if (java.util.Arrays.equals(last, reading)) return;
+            last = reading;
             fresh = true;
             lock.notifyAll();
         }

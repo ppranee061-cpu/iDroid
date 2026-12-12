@@ -400,7 +400,9 @@ final class Gpu {
 
     private static float allowedRate(Context c, boolean saver, int cap) {
         float allowed = 0;
-        Display d = c.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+        DisplayManager manager = c.getSystemService(DisplayManager.class);
+        if (manager == null) return 0;
+        Display d = manager.getDisplay(Display.DEFAULT_DISPLAY);
         if (d == null) return 0;
         float peak = Settings.System.getFloat(c.getContentResolver(), "peak_refresh_rate", 0);
         if (cap > 0) peak = peak <= 0 ? cap : Math.min(peak, cap);
