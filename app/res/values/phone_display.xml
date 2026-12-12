@@ -9,4 +9,14 @@
     <string name="phone_fps">Frame rate target</string>
     <string name="phone_fps_auto">System peak (auto)</string>
     <string name="phone_fps_value">Up to %1$d FPS</string>
+    <string name="poco_host_title">Android fallback controls</string>
+    <string name="poco_host_battery">Phone battery</string>
+    <string name="poco_host_network">Internet and Wi-Fi</string>
+    <string name="poco_host_phone">Open Android dialer</string>
+    <string name="poco_host_phone_detail">Make SIM calls using the phone app</string>
+    <string name="poco_host_youtube">Open YouTube</string>
+    <string name="poco_host_youtube_detail">Use the Android app or browser</string>
+    <string name="poco_host_notice">These controls use Android, not the guest iOS services. Battery and network readings are snapshots.</string>
+    <string name="poco_host_unknown">Unavailable</string>
+    <string name="poco_host_percent">%1$d%%</string>
 </resources>

@@ -9,4 +9,14 @@
     <string name="phone_fps">目标帧率</string>
     <string name="phone_fps_auto">系统最高刷新率（自动）</string>
     <string name="phone_fps_value">最高 %1$d FPS</string>
+    <string name="poco_host_title">安卓备用控制</string>
+    <string name="poco_host_battery">手机电池</string>
+    <string name="poco_host_network">互联网和 Wi-Fi</string>
+    <string name="poco_host_phone">打开安卓拨号器</string>
+    <string name="poco_host_phone_detail">通过手机应用拨打 SIM 电话</string>
+    <string name="poco_host_youtube">打开 YouTube</string>
+    <string name="poco_host_youtube_detail">使用安卓应用或浏览器</string>
+    <string name="poco_host_notice">这些控制使用安卓而不是访客 iOS 服务。电池和网络状态为当前快照。</string>
+    <string name="poco_host_unknown">不可用</string>
+    <string name="poco_host_percent">%1$d%%</string>
 </resources>

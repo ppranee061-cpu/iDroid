@@ -8,7 +8,7 @@ final class PhoneDisplay {
     // Conservative defaults for the experimental POCO performance profile.
     static final String FPS = "fps";
     static final int DEFAULT_FPS = 60, DEFAULT_SCALE = 2;
-    static final int[] FPS_CHOICES = {60, 90, 120, 0}; // 0 follows the system peak
+    static final int[] FPS_CHOICES = {30, 60, 90, 120, 0}; // 0 follows the system peak
 
     static int validatedFps(int requested) {
         for (int fps : FPS_CHOICES) if (fps == requested) return fps;

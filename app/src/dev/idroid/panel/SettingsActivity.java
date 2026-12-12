@@ -236,6 +236,19 @@ public final class SettingsActivity extends Activity {
                                 | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
             });
             row(guest, getString(R.string.clip_title), getString(R.string.clip_detail), v -> GuestClipboard.menu(this));
+            LinearLayout host = group(getString(R.string.poco_host_title));
+            row(host, getString(R.string.poco_host_battery), hostBattery(), null);
+            row(host, getString(R.string.poco_host_network), hostNetwork(), v -> {
+                if (Build.VERSION.SDK_INT >= 29)
+                    openHost(new android.content.Intent(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY));
+                else openHost(new android.content.Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));
+            });
+            row(host, getString(R.string.poco_host_phone), getString(R.string.poco_host_phone_detail),
+                    v -> openHost(new android.content.Intent(android.content.Intent.ACTION_DIAL)));
+            row(host, getString(R.string.poco_host_youtube), getString(R.string.poco_host_youtube_detail),
+                    v -> openHost(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://m.youtube.com/"))));
+            ui.footer(host, getString(R.string.poco_host_notice));
         }
         g = group(null);
         row(g, getString(R.string.settings_feedback), getString(R.string.settings_feedback_detail), v -> feedback());
@@ -246,6 +259,34 @@ public final class SettingsActivity extends Activity {
         g = group(null);
         row(g, getString(R.string.settings_about), null, v -> go(Page.ABOUT));
         row(g, getString(R.string.settings_licenses), null, v -> go(Page.LICENSES));
+    }
+
+    private void openHost(android.content.Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (RuntimeException e) {
+            android.widget.Toast.makeText(this, R.string.nav_unavailable, android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private String hostBattery() {
+        android.os.BatteryManager bm = getSystemService(android.os.BatteryManager.class);
+        if (bm == null) return getString(R.string.poco_host_unknown);
+        int level = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        if (level < 0 || level > 100) return getString(R.string.poco_host_unknown);
+        return getString(R.string.poco_host_percent, level);
+    }
+
+    private String hostNetwork() {
+        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        if (cm == null) return getString(R.string.poco_host_unknown);
+        android.net.NetworkCapabilities n = cm.getNetworkCapabilities(cm.getActiveNetwork());
+        if (n == null) return getString(R.string.nav_offline);
+        String type = n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi"
+                : n.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) ? getString(R.string.nav_mobile)
+                : getString(R.string.nav_network);
+        return type + " · " + getString(n.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                ? R.string.nav_online : R.string.nav_limited);
     }
 
     private void chooseTurnipMode(Gpu.TurnipMode current) {

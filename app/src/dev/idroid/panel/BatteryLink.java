@@ -98,15 +98,21 @@ final class BatteryLink {
         lastIntent = i;
         int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-        if (level < 0 || scale <= 0) return;
-        int percent = Math.max(0, Math.min(100, level * 100 / scale));
+        BatteryManager bm = app.getSystemService(BatteryManager.class);
+        if (bm == null) return;
+        int percent;
+        if (level >= 0 && scale > 0) {
+            percent = Math.max(0, Math.min(100, level * 100 / scale));
+        } else {
+            percent = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+            if (percent < 0 || percent > 100) return;
+        }
         int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN);
         int plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
         if (Device.current(app) == Device.WATCH && !watchOnCharger(app)) {
             status = BatteryManager.BATTERY_STATUS_DISCHARGING;
             plugged = 0;
         }
-        BatteryManager bm = app.getSystemService(BatteryManager.class);
         // Microamperes, by the documentation; the sign is not the same from one vendor to
         // the next, the charging status is: into the battery while it charges, out otherwise.
         int microamps = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
@@ -145,14 +151,25 @@ final class BatteryLink {
             synchronized (lock) {
                 while (!fresh) {
                     try {
-                        lock.wait();
+                        // Recover a missed battery broadcast with a low-frequency sticky refresh.
+                        lock.wait(60_000);
                     } catch (InterruptedException e) {
                         return;
                     }
+                    if (!fresh) break;
                 }
-                report = last;
+                report = fresh ? last : null;
                 fresh = false;
                 s = socket;
+            }
+            if (report == null) {
+                try {
+                    Intent now = app.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                    if (now != null) publish(now);
+                } catch (RuntimeException e) {
+                    android.util.Log.w("iDroid", "Cannot refresh battery reading", e);
+                }
+                continue;
             }
             try {
                 if (s == null) s = connect();

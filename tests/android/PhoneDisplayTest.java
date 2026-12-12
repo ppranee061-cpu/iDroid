@@ -4,6 +4,10 @@ package dev.idroid.panel;
 public final class PhoneDisplayTest {
     public static void main(String[] args) {
         if (!new PhoneDisplay(-1, 0).standard()) throw new AssertionError();
+        for (int fps : new int[]{0, 30, 60, 90, 120})
+            if (PhoneDisplay.validatedFps(fps) != fps) throw new AssertionError(fps);
+        if (PhoneDisplay.validatedFps(-1) != PhoneDisplay.DEFAULT_FPS ||
+                PhoneDisplay.validatedFps(144) != PhoneDisplay.DEFAULT_FPS) throw new AssertionError();
         if (!new PhoneDisplay(390, 3).mode().equals("1170x2532")) throw new AssertionError();
         if (!new PhoneDisplay(390, 2).mode().equals("780x1688")) throw new AssertionError();
         PhoneDisplay stock = new PhoneDisplay(390, 3);
