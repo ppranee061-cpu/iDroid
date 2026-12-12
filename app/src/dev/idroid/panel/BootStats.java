@@ -21,30 +21,38 @@ final class BootStats {
     synchronized boolean ended() {
         return failed || (child != null && !child.isAlive());
     }
-    private long frames, since;
+    private long frames, since, lastObserved;
 
     BootStats(long now, long baseline) {
         start = since = now;
-        frames = baseline;
+        frames = lastObserved = baseline;
     }
 
     synchronized void sample(long now, long count) {
         if (now <= since) return;
-        if (count > frames) {
+        if (count < lastObserved) {
+            // The source was reset; discard the discontinuity.
+            resume(now, count);
+            return;
+        }
+        if (count > lastObserved) {
             if (first < 0) first = now;
             last = now;
         }
-        if (now - since >= 500 && count >= frames) {
+        lastObserved = count;
+        // Keep the measurement baseline until a full sampling window elapses.
+        if (now - since >= 500) {
             fps = Math.round((count - frames) * 1000.0 / (now - since));
             sampled = now;
+            frames = count;
+            since = now;
         }
-        frames = count;
-        since = now;
     }
 
     synchronized void resume(long now, long count) {
         since = now;
-        frames = count;
+        frames = lastObserved = count;
+        fps = sampled = -1;
     }
 
     synchronized void connection(long now) {

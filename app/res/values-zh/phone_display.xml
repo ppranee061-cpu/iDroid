@@ -19,4 +19,11 @@
     <string name="poco_host_notice">这些控制使用安卓而不是访客 iOS 服务。电池和网络状态为当前快照。</string>
     <string name="poco_host_unknown">不可用</string>
     <string name="poco_host_percent">%1$d%%</string>
+    <string name="poco_preset">性能预设</string>
+    <string name="poco_preset_detail">选择流畅度、画质或低发热模式</string>
+    <string name="poco_preset_smooth">流畅（推荐）· 346 点、2×、60 FPS</string>
+    <string name="poco_preset_balanced">均衡 · 390 点、2×、60 FPS</string>
+    <string name="poco_preset_high">高刷新率（实验）· 346 点、2×、最高 120 FPS</string>
+    <string name="poco_preset_cool">低温省电 · 320 点、2×、30 FPS</string>
+    <string name="poco_preset_saved">已保存，下次启动 iPhone 时生效。尽量正常关机或重启以保留 GPU 管线缓存。</string>
 </resources>

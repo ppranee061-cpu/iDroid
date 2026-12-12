@@ -16,6 +16,12 @@ public final class PhoneDisplayTest {
                 || !PhoneDisplay.preferPanelRate(60, 120, 60)) throw new AssertionError("mode preference");
         if (!new PhoneDisplay(390, 3).mode().equals("1170x2532")) throw new AssertionError();
         if (!new PhoneDisplay(390, 2).mode().equals("780x1688")) throw new AssertionError();
+        for (int[] p : PhoneDisplay.PRESETS) {
+            PhoneDisplay d = new PhoneDisplay(p[0], p[1]);
+            if (d.points != p[0] || d.scale != p[1] || PhoneDisplay.validatedFps(p[2]) != p[2])
+                throw new AssertionError("invalid preset");
+        }
+        if (!new PhoneDisplay(346, 2).mode().equals("692x1496")) throw new AssertionError("smooth size");
         PhoneDisplay stock = new PhoneDisplay(390, 3);
         if (stock.effective(java.util.Collections.emptyList()) != null) throw new AssertionError();
         if (!stock.effective(java.util.Arrays.asList("--phone-display", stock.spec(),

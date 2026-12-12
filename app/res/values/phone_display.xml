@@ -19,4 +19,11 @@
     <string name="poco_host_notice">These controls use Android, not the guest iOS services. Battery and network readings are snapshots.</string>
     <string name="poco_host_unknown">Unavailable</string>
     <string name="poco_host_percent">%1$d%%</string>
+    <string name="poco_preset">Performance preset</string>
+    <string name="poco_preset_detail">Choose for smoothness, detail or heat</string>
+    <string name="poco_preset_smooth">Smooth (recommended) · 346 pt, 2×, 60 FPS</string>
+    <string name="poco_preset_balanced">Balanced · 390 pt, 2×, 60 FPS</string>
+    <string name="poco_preset_high">High refresh (experimental) · 346 pt, 2×, up to 120 FPS</string>
+    <string name="poco_preset_cool">Cool / battery · 320 pt, 2×, 30 FPS</string>
+    <string name="poco_preset_saved">Saved. Applies at the next iPhone boot. Use a normal guest shutdown or restart when possible to preserve the GPU pipeline cache.</string>
 </resources>

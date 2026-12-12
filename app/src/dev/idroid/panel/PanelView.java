@@ -209,6 +209,21 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     private long downSince = SystemClock.uptimeMillis();  // guarded by lock; when iOS was last seen missing
     private long splashStart;          // guarded by lock; when the animation began, 0 while it is not shown
     private long splashFade;           // guarded by lock; when it began to fade into the picture, or 0
+    // Software fallback: keep one latest bitmap and at most one vsync draw pending.
+    // The hardware/zero-copy path never enters onFrame and is unchanged.
+    private final AtomicBoolean bitmapDrawQueued = new AtomicBoolean();
+    private final AtomicBoolean bitmapLayoutDirty = new AtomicBoolean();
+    private final Handler bitmapHandler = new Handler(Looper.getMainLooper());
+    private final Choreographer.FrameCallback bitmapTick = nanos -> {
+        bitmapDrawQueued.set(false);
+        if (bitmapLayoutDirty.getAndSet(false) && getWidth() > 0 && getHeight() > 0)
+            layoutScreen(getWidth(), getHeight());
+        draw();
+    };
+    private void queueBitmapDraw() {
+        if (bitmapDrawQueued.compareAndSet(false, true))
+            bitmapHandler.post(() -> Choreographer.getInstance().postFrameCallback(bitmapTick));
+    }
     private boolean ticking;           // main thread: a frame callback is pending
     private final Choreographer.FrameCallback tick = nanos -> {
         ticking = false;
@@ -802,8 +817,8 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             frame.copyPixelsFromBuffer(pixels);
             ++linkFrames;
         }
-        if (resized) layoutScreen(getWidth(), getHeight());
-        draw();
+        if (resized) bitmapLayoutDirty.set(true);
+        queueBitmapDraw();
     }
 
     @Override
@@ -852,18 +867,22 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         applyRate(effectiveHz(saver));
     }
 
-    /** Asks for `hz`: the layer's rate at once, the window's mode on the main thread. */
+    /** Updates the layer and window rate together on the main thread. */
     private void applyRate(int hz) {
         if (hz <= 0) return;
-        DisplayLink.frameRate(this, hz);
         post(() -> {
+            // A thermal/saver change can arrive while this request is queued. Use
+            // the latest state rather than letting a stale request override it.
+            int currentHz = effectiveHz(saverOnNow());
+            if (currentHz <= 0 || !isAttachedToWindow()) return;
+            DisplayLink.frameRate(this, currentHz);
             Display display = getDisplay();
             if (display == null || !(getContext() instanceof Activity)) return;
             Display.Mode now = display.getMode(), best = null;
             for (Display.Mode m : display.getSupportedModes()) {
                 if (m.getPhysicalWidth() != now.getPhysicalWidth() || m.getPhysicalHeight() != now.getPhysicalHeight())
                     continue;
-                if (PhoneDisplay.preferPanelRate(m.getRefreshRate(), best == null ? 0 : best.getRefreshRate(), hz))
+                if (PhoneDisplay.preferPanelRate(m.getRefreshRate(), best == null ? 0 : best.getRefreshRate(), currentHz))
                     best = m;
             }
             if (best == null) return;

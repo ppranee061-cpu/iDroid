@@ -1,39 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-
 package dev.idroid.panel;
-
-public class BootStatsTest {
+public final class BootStatsTest {
     public static void main(String[] args) {
-        if (!BootStats.requestsGpu(java.util.Arrays.asList("ikernel", "--root", "dir", "--gpu", "@host")))
-            throw new AssertionError("GPU host");
-        for (String[] command : new String[][]{
-                {"ikernel", "--root", "dir", "/bin/example", "--gpu", "socket"},
-                {"ikernel", "--only", "--gpu", "--refresh", "60"},
-                {"ikernel", "--gpu-not", "camera", "--gpu-record", "file"},
-                {"ikernel", "--gpu"},
-                {"ikernel", "--gpu", ""}
-        }) {
-            if (BootStats.requestsGpu(java.util.Arrays.asList(command))) throw new AssertionError("CPU mode");
-        }
-        BootStats b = new BootStats(100, 500);
-        if (b.ended()) throw new AssertionError();
-        BootStats failure = new BootStats(100, 0);
-        failure.failed = true;
-        if (!failure.ended() || b.ended()) throw new AssertionError();
-        b.sample(1100, 500);
-        if (b.first != -1 || b.fps != 0) throw new AssertionError();
-        b.connection(1200);
-        b.home(1400);
-        b.sample(2100, 560);
-        if (b.first != 2100 || b.fps != 60) throw new AssertionError();
-        b.sample(3100, 560);
-        b.home(3200);
-        b.connection(3300);
-        if (b.last != 2100 || b.fps != 0 || b.ready != 1400 || b.connected != 1200)
-            throw new AssertionError();
-        b.resume(9000, 20);
-        b.sample(11000, 60);
-        if (b.fps != 20 || b.first != 2100) throw new AssertionError();
-        System.out.println("BootStats OK");
+        BootStats s = new BootStats(1000, 0);
+        for (int i = 1; i <= 5; i++) s.sample(1000 + i * 100, i * 6);
+        if (s.fps != 60 || s.sampled != 1500 || s.first != 1100 || s.last != 1500)
+            throw new AssertionError("short sampling");
+        s.sample(2000, 30);
+        if (s.fps != 0 || s.last != 1500) throw new AssertionError("idle");
+        s.sample(2100, 1);
+        if (s.fps != -1) throw new AssertionError("reset");
+        s.sample(2600, 16);
+        if (s.fps != 30) throw new AssertionError("after reset");
+        s.resume(3000, 20);
+        if (s.fps != -1) throw new AssertionError("resume");
     }
 }

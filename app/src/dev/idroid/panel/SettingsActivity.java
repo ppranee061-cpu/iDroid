@@ -199,6 +199,8 @@ public final class SettingsActivity extends Activity {
             PhoneDisplay display = new PhoneDisplay(prefs.getInt(PhoneDisplay.WIDTH, 390),
                     prefs.getInt(PhoneDisplay.SCALE, PhoneDisplay.DEFAULT_SCALE));
             LinearLayout screen = group(getString(R.string.phone_display));
+            row(screen, getString(R.string.poco_preset), getString(R.string.poco_preset_detail),
+                    v -> choosePerformancePreset(prefs));
             row(screen, getString(R.string.phone_zoom), getString(R.string.phone_points, display.points),
                     v -> chooseDisplay(prefs, display, true));
             row(screen, getString(R.string.phone_quality), display.scale + "× · " + display.mode(),
@@ -326,6 +328,25 @@ public final class SettingsActivity extends Activity {
                     }, "switch device").start();
                 })
                 .show();
+    }
+
+    private void choosePerformancePreset(android.content.SharedPreferences prefs) {
+        String[] labels = {getString(R.string.poco_preset_smooth), getString(R.string.poco_preset_balanced),
+                getString(R.string.poco_preset_high), getString(R.string.poco_preset_cool)};
+        int checked = -1;
+        for (int i = 0; i < PhoneDisplay.PRESETS.length; i++) {
+            int[] p = PhoneDisplay.PRESETS[i];
+            if (prefs.getInt(PhoneDisplay.WIDTH, 390) == p[0]
+                    && prefs.getInt(PhoneDisplay.SCALE, PhoneDisplay.DEFAULT_SCALE) == p[1]
+                    && prefs.getInt(PhoneDisplay.FPS, PhoneDisplay.DEFAULT_FPS) == p[2]) checked = i;
+        }
+        ui.choose(getString(R.string.poco_preset), labels, checked, which -> {
+            int[] p = PhoneDisplay.PRESETS[which];
+            prefs.edit().putInt(PhoneDisplay.WIDTH, p[0]).putInt(PhoneDisplay.SCALE, p[1])
+                    .putInt(PhoneDisplay.FPS, p[2]).apply();
+            hint = getString(R.string.poco_preset_saved);
+            render();
+        });
     }
 
     private String fpsLabel(int fps) {

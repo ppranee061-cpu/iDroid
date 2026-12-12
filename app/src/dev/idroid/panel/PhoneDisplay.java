@@ -30,6 +30,10 @@ final class PhoneDisplay {
         return enough ? candidate < best : candidate > best;
     }
 
+    // Presets are explicit user actions; they never overwrite saved settings at startup.
+    // Each tuple is logical width, backing scale, guest FPS cap.
+    static final int[][] PRESETS = {{346, 2, 60}, {390, 2, 60}, {346, 2, 120}, {320, 2, 30}};
+
     final int points, scale, width, height;
 
     PhoneDisplay(int requested, int quality) {
