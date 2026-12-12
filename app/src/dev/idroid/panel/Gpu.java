@@ -4,6 +4,8 @@ package dev.idroid.panel;
 
 import android.content.Context;
 import android.hardware.display.DisplayManager;
+import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.Display;
@@ -382,6 +384,9 @@ final class Gpu {
         int cap = Device.current(c) == Device.PHONE
                 ? PhoneDisplay.validatedFps(c.getSharedPreferences(PhoneDisplay.PREFS, Context.MODE_PRIVATE)
                         .getInt(PhoneDisplay.FPS, PhoneDisplay.DEFAULT_FPS)) : 0;
+        // Avoid locking a hot guest to a high cadence for its entire boot.
+        if (Device.current(c) == Device.PHONE && thermalLimited(c))
+            cap = cap > 0 ? Math.min(cap, 60) : 60;
         float allowed = allowedRate(c, false, cap);
         if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
         return o;
@@ -394,6 +399,12 @@ final class Gpu {
      * `peak_refresh_rate` is a per-user System setting, read for this app's user,
      * and unset there is no known cap.
      */
+    static boolean thermalLimited(Context c) {
+        if (Build.VERSION.SDK_INT < 29) return false;
+        PowerManager pm = c.getSystemService(PowerManager.class);
+        return pm != null && pm.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_SEVERE;
+    }
+
     static float allowedRate(Context c, boolean saver) {
         return allowedRate(c, saver, 0);
     }

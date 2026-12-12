@@ -58,6 +58,22 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
      */
     private volatile int requestedHz;
     private volatile boolean saverOn;  // saver as last applied; any thread
+    // The thermal listener is isolated to API 29+ so older supported hosts can load this view.
+    private Object thermalListener;
+    private static final class ThermalObserver {
+        static Object attach(PanelView view) {
+            PowerManager pm = view.getContext().getSystemService(PowerManager.class);
+            if (pm == null) return null;
+            PowerManager.OnThermalStatusChangedListener listener = status -> view.applyRateNow();
+            pm.addThermalStatusListener(view.getContext().getMainExecutor(), listener);
+            return listener;
+        }
+        static void detach(PanelView view, Object listener) {
+            PowerManager pm = view.getContext().getSystemService(PowerManager.class);
+            if (pm != null && listener != null)
+                pm.removeThermalStatusListener((PowerManager.OnThermalStatusChangedListener) listener);
+        }
+    }
     // Battery saver changes, as Settings.Global's low_power: on, this panel's rate
     // requests cap at 60 Hz; off, they go back to the guest's own rate. The guest's
     // beat cannot move (kernel/main.cpp baked --refresh into its environment at
@@ -225,12 +241,15 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         super.onAttachedToWindow();
         getContext().getContentResolver().registerContentObserver(
                 Settings.Global.getUriFor("low_power"), false, saverObserver);
+        if (Build.VERSION.SDK_INT >= 29) thermalListener = ThermalObserver.attach(this);
         int hz = requestedHz;
         if (hz > 0) onRefreshRate(hz);
     }
 
     @Override
     protected void onDetachedFromWindow() {
+        if (Build.VERSION.SDK_INT >= 29) ThermalObserver.detach(this, thermalListener);
+        thermalListener = null;
         getContext().getContentResolver().unregisterContentObserver(saverObserver);
         super.onDetachedFromWindow();
     }
@@ -819,7 +838,8 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
 
     /** The rate to ask for now: `requestedHz`, capped at the saver rate (60 Hz) under saver. */
     private int effectiveHz(boolean saver) {
-        if (!saver) return requestedHz;
+        boolean hot = Gpu.thermalLimited(getContext());
+        if (!saver && !hot) return requestedHz;
         int hz = Math.round(Gpu.allowedRate(getContext(), true));
         if (hz < 10) hz = 60;
         return requestedHz > 0 ? Math.min(hz, requestedHz) : hz;
@@ -849,8 +869,20 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             if (best == null) return;
             Window window = ((Activity) getContext()).getWindow();
             WindowManager.LayoutParams attrs = window.getAttributes();
-            if (attrs.preferredDisplayModeId == best.getModeId()) return;
-            attrs.preferredDisplayModeId = best.getModeId();
+            // On a single-resolution panel request cadence without pinning a mode ID.
+            // Retain the original resolution-safe mode selection on multi-size displays.
+            boolean singleSize = true;
+            for (Display.Mode m : display.getSupportedModes()) {
+                if (m.getPhysicalWidth() != now.getPhysicalWidth() || m.getPhysicalHeight() != now.getPhysicalHeight()) {
+                    singleSize = false;
+                    break;
+                }
+            }
+            int modeId = singleSize ? 0 : best.getModeId();
+            float rate = singleSize ? best.getRefreshRate() : 0f;
+            if (attrs.preferredDisplayModeId == modeId && attrs.preferredRefreshRate == rate) return;
+            attrs.preferredDisplayModeId = modeId;
+            attrs.preferredRefreshRate = rate;
             window.setAttributes(attrs);
         });
     }

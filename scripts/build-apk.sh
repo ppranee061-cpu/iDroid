@@ -17,8 +17,8 @@ O=build/apk
 # is the number of commits, which only grows. Without git (a source archive) VERSION_NAME and
 # VERSION_CODE give them.
 if [ -z "$VERSION_NAME" ]; then
-  VERSION_NAME="$(git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null | sed 's/^v//')"
-  [ -n "$VERSION_NAME" ] || { VERSION_NAME="0.0-poco-$(git rev-parse --short HEAD 2>/dev/null || echo source)"; echo "build-apk.sh: untagged fork: version $VERSION_NAME"; }
+  # This branch is deliberately based on official v0.6; forks can lack upstream tags.
+  VERSION_NAME="0.6-poco-hybrid-$(git rev-parse --short HEAD 2>/dev/null || echo source)"
 fi
 if [ -z "$VERSION_CODE" ]; then
   VERSION_CODE="$(git rev-list --count HEAD 2>/dev/null)"
